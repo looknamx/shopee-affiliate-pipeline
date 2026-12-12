@@ -46,15 +46,19 @@ def synthesize_voiceovers(
         if not out_path.exists():
             text = scene["narration_text"]
             if eleven_client is not None:
-                audio_stream = eleven_client.text_to_speech.convert(
-                    voice_id=eleven_voice_id,
-                    model_id="eleven_multilingual_v2",
-                    text=text,
-                    voice_settings={"stability": 0.55, "similarity_boost": 0.75},
-                )
-                with open(out_path, "wb") as f:
-                    for chunk in audio_stream:
-                        f.write(chunk)
+                try:
+                    audio_stream = eleven_client.text_to_speech.convert(
+                        voice_id=eleven_voice_id,
+                        model_id="eleven_multilingual_v2",
+                        text=text,
+                        voice_settings={"stability": 0.55, "similarity_boost": 0.75},
+                    )
+                    with open(out_path, "wb") as f:
+                        for chunk in audio_stream:
+                            f.write(chunk)
+                except Exception as e:
+                    print(f"ElevenLabs TTS scene {sid} failed ({e}) -> fallback to edge-tts")
+                    asyncio.run(_edge_tts_save(text, out_path, edge_voice, edge_rate))
             else:
                 asyncio.run(_edge_tts_save(text, out_path, edge_voice, edge_rate))
 
