@@ -1,0 +1,109 @@
+name: Shopee Affiliate Video Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Unique Job ID (leave blank to auto-generate)"
+        required: false
+        default: ""
+      product_name:
+        description: "Product Name"
+        required: true
+      shopee_url:
+        description: "Shopee Affiliate URL"
+        required: false
+        default: ""
+      description:
+        description: "Product description / key selling points"
+        required: false
+        default: ""
+      price:
+        description: "Product price"
+        required: false
+        default: ""
+      image_url:
+        description: "Reference product image URL (e.g. Discord attachment)"
+        required: false
+        default: ""
+      video_mode:
+        description: "Video generation mode"
+        required: false
+        default: "ken_burns"
+        type: choice
+        options:
+          - ken_burns
+          - veo
+          - minimax
+      tts_mode:
+        description: "Voiceover TTS mode"
+        required: false
+        default: "edge_tts"
+        type: choice
+        options:
+          - edge_tts
+          - elevenlabs
+      duration_sec:
+        description: "Target duration in seconds (15-45)"
+        required: false
+        default: "25"
+      discord_channel_id:
+        description: "Discord Channel ID for returning finished video"
+        required: false
+        default: ""
+
+jobs:
+  render-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install System Dependencies (FFmpeg & Thai Fonts)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libass-dev fonts-noto-thai
+
+      - name: Install Python Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Video Pipeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          INPUT_JOB_ID: ${{ inputs.job_id }}
+          INPUT_PRODUCT_NAME: ${{ inputs.product_name }}
+          INPUT_SHOPEE_URL: ${{ inputs.shopee_url }}
+          INPUT_DESCRIPTION: ${{ inputs.description }}
+          INPUT_PRICE: ${{ inputs.price }}
+          INPUT_IMAGE_URL: ${{ inputs.image_url }}
+          INPUT_VIDEO_MODE: ${{ inputs.video_mode }}
+          INPUT_TTS_MODE: ${{ inputs.tts_mode }}
+          INPUT_DURATION_SEC: ${{ inputs.duration_sec }}
+          INPUT_DISCORD_CHANNEL_ID: ${{ inputs.discord_channel_id }}
+        run: |
+          python -m src.main
+
+      - name: Upload Artifact Fallback (7 Days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-output-${{ github.run_id }}
+          path: workdir/output/
+          retention-days: 7

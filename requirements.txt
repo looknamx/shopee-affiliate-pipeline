@@ -1,0 +1,13 @@
+google-genai>=1.0.0
+google-api-python-client>=2.140.0
+google-auth>=2.34.0
+google-auth-oauthlib>=1.2.1
+pydantic>=2.8.0
+tenacity>=9.0.0
+pandas>=2.2.0
+openpyxl>=3.1.5
+pillow>=10.4.0
+pythainlp>=5.0.0
+edge-tts>=6.1.12
+elevenlabs>=1.8.0
+requests>=2.32.0

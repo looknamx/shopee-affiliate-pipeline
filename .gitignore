@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.env
+client_secrets.json
+workdir/
+*.mp4
+*.mp3
+*.wav
+.DS_Store

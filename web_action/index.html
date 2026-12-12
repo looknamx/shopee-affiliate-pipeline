@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shopee Affiliate Video Pipeline - Web Action</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }
+    .card { max-width: 640px; margin: 0 auto; background: #1e293b; padding: 24px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    h1 { margin-top: 0; font-size: 1.4rem; color: #fb923c; }
+    label { display: block; margin-top: 14px; font-size: 0.9rem; color: #cbd5e1; }
+    input, textarea, select { width: 100%; padding: 10px; margin-top: 6px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; box-sizing: border-box; }
+    button { margin-top: 20px; width: 100%; padding: 12px; border: none; border-radius: 8px; background: #f97316; color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; }
+    button:hover { background: #ea580c; }
+    .status { margin-top: 14px; padding: 10px; border-radius: 8px; display: none; font-size: 0.9rem; }
+    .ok { background: #064e3b; color: #6ee7b7; display: block; }
+    .err { background: #7f1d1d; color: #fca5a5; display: block; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎬 Shopee Affiliate Video Action</h1>
+    <label>GitHub Repo (owner/repo)</label>
+    <input id="repo" placeholder="yourname/shopee-affiliate-pipeline" />
+
+    <label>GitHub Personal Access Token (stored in browser localStorage only)</label>
+    <input id="token" type="password" placeholder="github_pat_..." />
+
+    <label>ชื่อสินค้า *</label>
+    <input id="product_name" placeholder="เช่น พัดลมพกพาความเร็วสูง 100 ระดับ" />
+
+    <label>ราคา</label>
+    <input id="price" placeholder="เช่น 259 บาท" />
+
+    <label>ลิงก์ Shopee Affiliate</label>
+    <input id="shopee_url" placeholder="https://shope.ee/..." />
+
+    <label>URL รูปสินค้า (ถ้ามี)</label>
+    <input id="image_url" placeholder="https://..." />
+
+    <label>รายละเอียด / จุดเด่นสินค้า</label>
+    <textarea id="description" rows="3" placeholder="ลมแรง แบต 5000mAh มีจอบอกแบต..."></textarea>
+
+    <label>โหมดวิดีโอ</label>
+    <select id="video_mode">
+      <option value="ken_burns">Ken Burns (ฟรี / เร็วบน GitHub Actions)</option>
+      <option value="veo">Gemini Veo API</option>
+      <option value="minimax">MiniMax Hailuo API</option>
+    </select>
+
+    <label>โหมดเสียงพากย์</label>
+    <select id="tts_mode">
+      <option value="edge_tts">Edge-TTS (ฟรี ภาษาไทย)</option>
+      <option value="elevenlabs">ElevenLabs API</option>
+    </select>
+
+    <button onclick="triggerAction()">🚀 สั่งสร้างวิดีโอบน GitHub Actions</button>
+    <div id="status" class="status"></div>
+  </div>
+
+  <script>
+    const repoEl = document.getElementById("repo");
+    const tokenEl = document.getElementById("token");
+    repoEl.value = localStorage.getItem("gh_repo") || "";
+    tokenEl.value = localStorage.getItem("gh_token") || "";
+
+    async function triggerAction() {
+      const repo = repoEl.value.trim();
+      const token = tokenEl.value.trim();
+      const product_name = document.getElementById("product_name").value.trim();
+      const statusEl = document.getElementById("status");
+
+      if (!repo || !token || !product_name) {
+        statusEl.className = "status err";
+        statusEl.textContent = "กรุณากรอก Repo, GitHub Token และชื่อสินค้า";
+        return;
+      }
+      localStorage.setItem("gh_repo", repo);
+      localStorage.setItem("gh_token", token);
+
+      const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/video_pipeline.yml/dispatches`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          ref: "main",
+          inputs: {
+            product_name,
+            price: document.getElementById("price").value.trim(),
+            shopee_url: document.getElementById("shopee_url").value.trim(),
+            image_url: document.getElementById("image_url").value.trim(),
+            description: document.getElementById("description").value.trim(),
+            video_mode: document.getElementById("video_mode").value,
+            tts_mode: document.getElementById("tts_mode").value,
+            duration_sec: "25"
+          }
+        })
+      });
+
+      if (res.ok) {
+        statusEl.className = "status ok";
+        statusEl.innerHTML = `✅ สั่งรันสำเร็จ! ดูความคืบหน้าได้ที่ <a href="https://github.com/${repo}/actions" target="_blank" style="color:#fff;">GitHub Actions</a>`;
+      } else {
+        statusEl.className = "status err";
+        statusEl.textContent = `❌ Error ${res.status}: ${await res.text()}`;
+      }
+    }
+  </script>
+</body>
+</html>
