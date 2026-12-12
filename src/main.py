@@ -79,14 +79,29 @@ def run_pipeline() -> None:
     font_files = gdrive.download_folder_contents(folders["fonts"], cfg.fonts_dir)
 
     font_name = "Noto Sans Thai"
+    has_custom_font = False
     for fp in font_files:
         if fp.suffix.lower() in [".ttf", ".otf"]:
+            has_custom_font = True
             if "kanit" in fp.name.lower():
                 font_name = "Kanit"
                 break
             if "prompt" in fp.name.lower():
                 font_name = "Prompt"
                 break
+
+    if not has_custom_font:
+        try:
+            kanit_path = cfg.fonts_dir / "Kanit-Bold.ttf"
+            r = requests.get(
+                "https://github.com/google/fonts/raw/main/ofl/kanit/Kanit-Bold.ttf",
+                timeout=30,
+            )
+            if r.ok:
+                kanit_path.write_bytes(r.content)
+                font_name = "Kanit"
+        except Exception:
+            pass
 
     gemini_client = genai.Client(api_key=cfg.gemini_api_key)
     product = {

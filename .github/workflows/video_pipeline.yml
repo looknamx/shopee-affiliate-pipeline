@@ -70,7 +70,7 @@ jobs:
       - name: Install System Dependencies (FFmpeg & Thai Fonts)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg libass-dev fonts-noto-thai
+          sudo apt-get install -y -qq ffmpeg libass-dev fonts-thai-tlwg fonts-noto-core
 
       - name: Install Python Dependencies
         run: |
