@@ -6,6 +6,8 @@ from typing import Dict, List, Tuple
 
 import edge_tts
 from elevenlabs.client import ElevenLabs
+from gtts import gTTS
+from tenacity import retry, stop_after_attempt, wait_exponential
 
 
 def get_audio_duration(audio_path: Path) -> float:
@@ -22,6 +24,23 @@ def get_audio_duration(audio_path: Path) -> float:
 async def _edge_tts_save(text: str, out_path: Path, voice: str, rate: str) -> None:
     communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate)
     await communicate.save(str(out_path))
+
+
+@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=8))
+def _save_edge_tts_with_retry(text: str, out_path: Path, voice: str, rate: str) -> None:
+    asyncio.run(_edge_tts_save(text, out_path, voice, rate))
+
+
+def _synthesize_free_thai(text: str, out_path: Path, voice: str, rate: str) -> None:
+    """Try edge-tts with retries (Premwadee -> Niwat), then fall back to gTTS if blocked."""
+    for candidate_voice in [voice, "th-TH-NiwatNeural"]:
+        try:
+            _save_edge_tts_with_retry(text, out_path, candidate_voice, rate)
+            return
+        except Exception as e:
+            print(f"edge-tts ({candidate_voice}) failed ({e})")
+    print("Falling back to gTTS (th)...")
+    gTTS(text=text, lang="th", slow=False).save(str(out_path))
 
 
 def synthesize_voiceovers(
@@ -57,10 +76,10 @@ def synthesize_voiceovers(
                         for chunk in audio_stream:
                             f.write(chunk)
                 except Exception as e:
-                    print(f"ElevenLabs TTS scene {sid} failed ({e}) -> fallback to edge-tts")
-                    asyncio.run(_edge_tts_save(text, out_path, edge_voice, edge_rate))
+                    print(f"ElevenLabs TTS scene {sid} failed ({e}) -> fallback to free Thai TTS")
+                    _synthesize_free_thai(text, out_path, edge_voice, edge_rate)
             else:
-                asyncio.run(_edge_tts_save(text, out_path, edge_voice, edge_rate))
+                _synthesize_free_thai(text, out_path, edge_voice, edge_rate)
 
         dur = get_audio_duration(out_path)
         voice_paths[sid] = out_path
