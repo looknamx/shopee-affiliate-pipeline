@@ -8,7 +8,7 @@ from google.genai import types
 from pydantic import BaseModel, Field
 from tenacity import retry, stop_after_attempt, wait_exponential
 
-GEMINI_TEXT_MODEL = "gemini-2.5-flash"
+GEMINI_TEXT_MODEL = "gemini-3.5-flash-lite"
 
 
 class ProductUSPAnalysis(BaseModel):

@@ -133,7 +133,7 @@ def generate_platform_captions(
 สรุปสคริปต์: {script_data.get('title', '')}
 """
     res = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
